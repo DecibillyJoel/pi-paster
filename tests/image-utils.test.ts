@@ -360,22 +360,22 @@ describe("file:// URIs", () => {
 
 describe("fileUriToPath", () => {
   test("strips the leading slash from a Windows drive URL", () => {
-    expect(fileUriToPath("file:///C:/Users/joe/x.png")).toBe("C:/Users/joe/x.png");
-    expect(fileUriToPath("file:///c:/Users/joe/x.png")).toBe("c:/Users/joe/x.png");
+    expect(fileUriToPath("file:///C:/Users/user/x.png")).toBe("C:/Users/user/x.png");
+    expect(fileUriToPath("file:///c:/Users/user/x.png")).toBe("c:/Users/user/x.png");
   });
 
   test("accepts the single-slash form", () => {
-    expect(fileUriToPath("file:/home/joe/x.png")).toBe("/home/joe/x.png");
+    expect(fileUriToPath("file:/home/user/x.png")).toBe("/home/user/x.png");
   });
 
   test("rejects a remote host, an empty path, and other schemes", () => {
     expect(fileUriToPath("file://server/share/x.png")).toBeUndefined();
     expect(fileUriToPath("file://")).toBeUndefined();
     expect(fileUriToPath("https://example.com/x.png")).toBeUndefined();
-    expect(fileUriToPath("/home/joe/x.png")).toBeUndefined();
+    expect(fileUriToPath("/home/user/x.png")).toBeUndefined();
   });
 
   test("rejects a malformed escape", () => {
-    expect(fileUriToPath("file:///home/joe%ZZ/x.png")).toBeUndefined();
+    expect(fileUriToPath("file:///home/user%ZZ/x.png")).toBeUndefined();
   });
 });
