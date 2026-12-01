@@ -1,5 +1,13 @@
 # paster
 
+> **This is a fork of [beowulf11/pi-paster](https://github.com/beowulf11/pi-paster).** It adds Linux clipboard image support, `file://` image URIs, a repair for queued submissions that lose an image part, and automatic upstream sync through [fork-ops](https://github.com/DecibillyJoel/fork-ops). Install this fork, not the upstream package:
+>
+> ```sh
+> pi install git:github.com/DecibillyJoel/pi-paster
+> ```
+>
+> Fork releases use the tag `v<version>-fork.<n>`. The rest of this file is the original project documentation.
+
 `paster` is a pi extension that turns pasted, drag-dropped, or clipboard-provided images into first-class image attachments.
 
 Instead of leaving raw local image paths in your prompt, paster replaces them with readable placeholders such as `[#image 1]` and attaches the matching image content to the same user turn.
