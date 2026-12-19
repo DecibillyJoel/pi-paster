@@ -256,14 +256,18 @@ function clearCompressionProgress(ctx: ExtensionCommandContext): void {
 
 export function registerImageCompressionCommand(
   pi: ExtensionAPI,
-  config: ResolvedImageCompressionConfig,
+  configOrGetter: ResolvedImageCompressionConfig | (() => ResolvedImageCompressionConfig),
 ): void {
-  if (!config.enabled) return;
+  const resolveConfig =
+    typeof configOrGetter === "function" ? configOrGetter : () => configOrGetter;
+  const initialConfig = resolveConfig();
+  if (!initialConfig.enabled) return;
 
-  pi.registerCommand(config.command, {
+  pi.registerCommand(initialConfig.command, {
     description:
       "Summarize images in the current branch and switch to a new session where image blocks are replaced with text summaries.",
     handler: async (args, ctx): Promise<void> => {
+      const config = resolveConfig();
       await ctx.waitForIdle();
       const commandConfig = resolveCommandOptions(args, config);
       const branch = ctx.sessionManager.getBranch() as SessionEntryLike[];
@@ -290,7 +294,7 @@ export function registerImageCompressionCommand(
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         const modelHint = commandConfig.model || "pi's default model";
-        const message = `Image compression failed while using ${modelHint}. ${reason}\n\nTo try another model once, run /${commandConfig.command} provider/model. To change the default, configure pi-paster's imageCompression.model option in your wrapper extension. See https://github.com/beowulf11/pi-paster#configuration.`;
+        const message = `Image compression failed while using ${modelHint}. ${reason}\n\nTo try another model once, run /${commandConfig.command} provider/model. To change the default, set Compression model in /pi-paster or configure pi-paster's imageCompression.model option in your wrapper extension. See https://github.com/beowulf11/pi-paster#configuration.`;
         if (ctx.hasUI) ctx.ui.notify(message, "error");
         else console.error(message);
         return;

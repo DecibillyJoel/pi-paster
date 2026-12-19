@@ -1,3 +1,8 @@
+import { readFileSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+
 export type SubmittedPreviewStyle = "raw" | "collapsible";
 
 export interface ImageCompressionConfig {
@@ -74,6 +79,101 @@ export const DEFAULT_PASTER_CONFIG: ResolvedPasterConfig = {
     deletePlaceholderAsBlock: true,
   },
 };
+
+/** The pi agent settings file. PI_CODING_AGENT_DIR wins, as it does in pi itself. */
+export function pasterSettingsPath(): string {
+  return join(
+    process.env.PI_CODING_AGENT_DIR?.trim() || join(homedir(), ".pi", "agent"),
+    "settings.json",
+  );
+}
+
+function storedRecord(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function storedBoolean(value: unknown): boolean | undefined {
+  return typeof value === "boolean" ? value : undefined;
+}
+
+function storedString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+function storedText(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function storedPreviewStyle(value: unknown): SubmittedPreviewStyle | undefined {
+  return value === "raw" || value === "collapsible" ? value : undefined;
+}
+
+function storedTimeout(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
+/** Keep only well-typed fields from the stored `piPaster` block. */
+function normalizeStoredPasterConfig(raw: unknown): PasterConfig {
+  const source = storedRecord(raw) ?? {};
+  const compression = storedRecord(source.imageCompression) ?? {};
+  const editor = storedRecord(source.customEditor) ?? {};
+  return {
+    submittedPreviewStyle: storedPreviewStyle(source.submittedPreviewStyle),
+    includeImagePathsInPrompt: storedBoolean(source.includeImagePathsInPrompt),
+    imageCompression: {
+      enabled: storedBoolean(compression.enabled),
+      command: storedText(compression.command),
+      model: storedString(compression.model),
+      prompt: storedText(compression.prompt),
+      piCommand: storedText(compression.piCommand),
+      timeoutMs: storedTimeout(compression.timeoutMs),
+      includeReport: storedBoolean(compression.includeReport),
+    },
+    customEditor: {
+      enabled: storedBoolean(editor.enabled),
+      showImagePreview: storedBoolean(editor.showImagePreview),
+      deletePlaceholderAsBlock: storedBoolean(editor.deletePlaceholderAsBlock),
+    },
+  };
+}
+
+/** Read `piPaster` from settings.json and merge it over the defaults. Write no file. */
+export function loadStoredPasterConfig(path: string = pasterSettingsPath()): ResolvedPasterConfig {
+  try {
+    const settings = storedRecord(JSON.parse(readFileSync(path, "utf8")));
+    return resolvePasterConfig(normalizeStoredPasterConfig(settings?.piPaster));
+  } catch {
+    return resolvePasterConfig();
+  }
+}
+
+async function readSettings(path: string): Promise<Record<string, unknown>> {
+  let raw: string;
+  try {
+    raw = await readFile(path, "utf8");
+  } catch (error) {
+    if ((error as { code?: unknown }).code === "ENOENT") return {};
+    throw error;
+  }
+  const parsed = JSON.parse(raw);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("settings.json must contain a JSON object.");
+  }
+  return parsed as Record<string, unknown>;
+}
+
+/** Write `piPaster` to settings.json and keep every other key. */
+export async function savePasterConfig(
+  config: ResolvedPasterConfig,
+  path: string = pasterSettingsPath(),
+): Promise<void> {
+  const settings = await readSettings(path);
+  settings.piPaster = resolvePasterConfig(config);
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, `${JSON.stringify(settings, null, 2)}\n`, "utf8");
+}
 
 export function resolvePasterConfig(config: PasterConfig = {}): ResolvedPasterConfig {
   return {

@@ -118,26 +118,39 @@ On Linux, the same `Ctrl+V` keybinding reads the image from the desktop clipboar
 
 By default all editor integrations are enabled, and submitted image previews render in the raw chat-history style.
 
-To customize behavior, load a small wrapper extension:
+Run `/pi-paster` to change settings in a menu. The settings save to `settings.json` in the agent directory (`$PI_CODING_AGENT_DIR/settings.json`, or `~/.pi/agent/settings.json`) under the `piPaster` key. The menu preserves other settings keys. A change to preview style, image paths in the prompt, or compression prompt, model, timeout, or report applies immediately. A change to the custom editor or the image compression command name or enabled state applies after `/reload` or the next session.
+
+```json
+{
+  "piPaster": {
+    "submittedPreviewStyle": "raw",
+    "includeImagePathsInPrompt": true,
+    "imageCompression": {
+      "enabled": true,
+      "command": "image-compress",
+      "model": "openai-codex/gpt-5.4-mini",
+      "prompt": "Summarize this image in 2-4 concise sentences.",
+      "piCommand": "pi",
+      "timeoutMs": 120000,
+      "includeReport": true
+    },
+    "customEditor": {
+      "enabled": true,
+      "showImagePreview": true,
+      "deletePlaceholderAsBlock": true
+    }
+  }
+}
+```
+
+A wrapper extension can still pass a programmatic config override with `createPaster(config)`. The override takes precedence over the stored `piPaster` settings:
 
 ```ts
 import { createPaster } from "pi-paster";
 
 export default createPaster({
-  submittedPreviewStyle: "raw",
-  includeImagePathsInPrompt: true,
-  imageCompression: {
-    enabled: true,
-    command: "image-compress",
-    model: "openai-codex/gpt-5.4-mini",
-    prompt: "Summarize this image in 2-4 concise sentences.",
-    includeReport: true,
-  },
-  customEditor: {
-    enabled: true,
-    showImagePreview: true,
-    deletePlaceholderAsBlock: true,
-  },
+  submittedPreviewStyle: "collapsible",
+  customEditor: { enabled: true },
 });
 ```
 

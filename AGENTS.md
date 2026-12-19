@@ -39,12 +39,13 @@ Target behavior:
 - Supported image formats: PNG, JPEG, WebP, GIF. Detect by magic bytes, not extension only.
 - Max image file size is 10 MB.
 - Leave unsupported/non-image paste text unchanged. Warn only for oversized images.
-- Do not add slash commands or LLM-callable tools; the extension should work automatically.
+- Do not add slash commands or LLM-callable tools beyond the image compression command and the `/pi-paster` settings menu. The extension should work automatically.
 
 ## Important files
 
 - `src/index.ts` — extension entrypoint and event wiring.
-- `src/config.ts` — public configuration types/defaults.
+- `src/config.ts` — public configuration types/defaults and `settings.json` persistence.
+- `src/settings-menu.ts` — the `/pi-paster` settings menu.
 - `src/editor.ts` — custom editor integration, paste handling, clipboard insertion, atomic placeholder deletion.
 - `src/image-utils.ts` — image path parsing, MIME detection, image loading, and image-content generation.
 - `src/preview.ts` — submitted-image and cursor-preview render components.
@@ -87,7 +88,7 @@ pi -e .
 ## Implementation notes
 
 - The extension entrypoint is `src/index.ts` and must default-export a function receiving `ExtensionAPI`.
-- Also export `createPaster(config)` so users can configure the extension from a wrapper extension.
+- Also export `createPaster(config)` so users can configure the extension from a wrapper extension. An explicit config argument overrides stored settings. With no argument, the extension loads `piPaster` from `settings.json` and merges it over the defaults.
 - Pi discovers this package through `package.json`:
 
   ```json

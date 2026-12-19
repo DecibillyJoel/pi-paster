@@ -1,7 +1,8 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { readClipboardImage } from "./clipboard.ts";
 import { registerImageCompressionCommand } from "./compress.ts";
-import { type PasterConfig, resolvePasterConfig } from "./config.ts";
+import { loadStoredPasterConfig, type PasterConfig, resolvePasterConfig } from "./config.ts";
+import { registerSettingsCommand } from "./settings-menu.ts";
 import { repairMissingImages } from "./context-repair.ts";
 import { PasterEditor } from "./editor.ts";
 import { appendImagePathContext, imagesForTextOptimized } from "./image-utils.ts";
@@ -30,14 +31,22 @@ export * from "./store.ts";
 export * from "./terminal-input.ts";
 export * from "./types.ts";
 
-export function createPaster(config: PasterConfig = {}): (pi: ExtensionAPI) => void {
+export function createPaster(config?: PasterConfig): (pi: ExtensionAPI) => void {
   return (pi) => paster(pi, config);
 }
 
-export default function paster(pi: ExtensionAPI, config: PasterConfig = {}): void {
-  const resolvedConfig = resolvePasterConfig(config);
+export default function paster(pi: ExtensionAPI, config?: PasterConfig): void {
+  const hasOverride = config !== undefined;
+  let resolvedConfig = hasOverride ? resolvePasterConfig(config) : loadStoredPasterConfig();
   const store = new AttachmentStore();
-  registerImageCompressionCommand(pi, resolvedConfig.imageCompression);
+  registerImageCompressionCommand(pi, () => resolvedConfig.imageCompression);
+  registerSettingsCommand(pi, {
+    getConfig: () => resolvedConfig,
+    applyConfig: (next) => {
+      if (!hasOverride) resolvedConfig = next;
+    },
+    hasOverride,
+  });
   let pendingPreview: ImageAttachment[] = [];
   let activeEditor: PasterEditor | undefined;
   let unsubscribeTerminalInput: (() => void) | undefined;
