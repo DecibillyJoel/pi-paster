@@ -1,6 +1,6 @@
 {
   "name": "pi-paster",
-  "version": "0.2.3-fork.1",
+  "version": "0.2.3-fork.2",
   "description": "Pi extension that turns pasted image paths into first-class image attachments.",
   "keywords": [
     "image-attachments",
