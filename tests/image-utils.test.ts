@@ -97,7 +97,7 @@ describe("replaceImagePathsInText with spaces", () => {
 
   test("backslash-escaped space still works", () => {
     const store = new AttachmentStore();
-    const escaped = withSpace.replace(/ /g, "\\ ");
+    const escaped = withSpace.replace(/\\/g, "\\\\").replace(/ /g, "\\ ");
     const result = replaceImagePathsInText(escaped, { cwd: "/", store });
 
     expect(result.replaced).toBe(1);
